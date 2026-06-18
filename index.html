@@ -1,0 +1,1862 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>A-M Live TV</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Roboto', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: #0b0b0b;
+            color: #f0f0f0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 12px;
+            overflow-x: hidden;
+        }
+
+        .tv-container {
+            max-width: 950px;
+            width: 100%;
+            background: #1a1a1a;
+            border-radius: 28px;
+            padding: 18px 16px 20px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.8);
+            border: 1px solid #2e2e2e;
+            transition: all 0.3s ease;
+        }
+
+        .tv-container.fullscreen-mode {
+            max-width: 100% !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+            background: #000 !important;
+            border: none !important;
+            box-shadow: none !important;
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            z-index: 9999 !important;
+            overflow: hidden !important;
+        }
+
+        .tv-container.fullscreen-mode .header,
+        .tv-container.fullscreen-mode .search-area,
+        .tv-container.fullscreen-mode #userPanel,
+        .tv-container.fullscreen-mode .admin-panel,
+        .tv-container.fullscreen-mode .status-bar {
+            display: none !important;
+        }
+
+        .tv-container.fullscreen-mode .player-wrapper {
+            border-radius: 0 !important;
+            border: none !important;
+            margin: 0 !important;
+            height: 100vh !important;
+            width: 100vw !important;
+            max-height: 100vh !important;
+            aspect-ratio: unset !important;
+            box-shadow: none !important;
+        }
+
+        .tv-container.fullscreen-mode .player-wrapper video,
+        .tv-container.fullscreen-mode .player-wrapper iframe {
+            object-fit: contain !important;
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        /* Watermark Styles */
+        .watermark-container {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 20px 10px 14px;
+            border-radius: 40px;
+            backdrop-filter: blur(6px);
+            border: 2px solid rgba(255, 0, 0, 0.4);
+            box-shadow: 0 4px 20px rgba(255, 0, 0, 0.3);
+            z-index: 10;
+            pointer-events: none;
+            animation: watermarkPulse 3s ease-in-out infinite;
+        }
+
+        .watermark-container img {
+            height: 120px; /* Increased to 120px */
+            width: auto;
+            filter: drop-shadow(0 0 15px rgba(255, 0, 0, 0.5));
+            border-radius: 8px;
+        }
+
+        .watermark-container .watermark-text {
+            color: #ff2222;
+            font-size: 1.2rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-shadow: 0 0 15px rgba(255, 0, 0, 0.6);
+            font-family: 'Arial Black', sans-serif;
+        }
+
+        @keyframes watermarkPulse {
+            0%, 100% { opacity: 0.85; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.02); }
+        }
+
+        .tv-container.fullscreen-mode .watermark-container {
+            bottom: 50px;
+            right: 40px;
+            padding: 12px 25px 12px 16px;
+            border-width: 2px;
+        }
+
+        .tv-container.fullscreen-mode .watermark-container img {
+            height: 120px; /* Same 120px in fullscreen */
+        }
+
+        .tv-container.fullscreen-mode .watermark-container .watermark-text {
+            font-size: 1.4rem;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 8px 12px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand img {
+            height: 120px; /* Increased from 50px to 120px */
+            width: auto;
+            filter: drop-shadow(0 0 20px rgba(242, 17, 20, 0.5));
+            transition: all 0.3s ease;
+            border-radius: 10px;
+        }
+
+        .brand img:hover {
+            filter: drop-shadow(0 0 35px rgba(242, 17, 20, 0.7));
+            transform: scale(1.05);
+        }
+
+        .brand h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #f21114, #ff6b6b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 12px rgba(242, 17, 20, 0.3);
+        }
+
+        .live-badge {
+            background: #f21114;
+            color: white;
+            font-size: 0.8rem;
+            font-weight: 700;
+            padding: 5px 14px;
+            border-radius: 30px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            box-shadow: 0 0 12px rgba(242, 17, 20, 0.5);
+            animation: pulse-badge 1.8s infinite;
+        }
+
+        @keyframes pulse-badge {
+            0% { opacity: 0.9; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.06); }
+            100% { opacity: 0.9; transform: scale(1); }
+        }
+
+        .panel-toggle {
+            background: #2a2a2a;
+            border: 1px solid #444;
+            color: #ccc;
+            padding: 6px 16px;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .panel-toggle:hover {
+            background: #333;
+            border-color: #f21114;
+            color: #fff;
+        }
+
+        .panel-toggle.active {
+            background: #2a1616;
+            border-color: #f21114;
+            color: #f21114;
+        }
+
+        .search-area {
+            display: flex;
+            align-items: center;
+            background: #262626;
+            border-radius: 40px;
+            padding: 4px 8px 4px 16px;
+            border: 1px solid #3a3a3a;
+            flex: 1 1 200px;
+            min-width: 140px;
+        }
+
+        .search-area input {
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #eee;
+            font-size: 0.95rem;
+            padding: 8px 0;
+            width: 100%;
+        }
+
+        .search-area input::placeholder {
+            color: #888;
+            font-weight: 300;
+        }
+
+        .search-area button {
+            background: none;
+            border: none;
+            color: #bbb;
+            font-size: 1.2rem;
+            padding: 4px 8px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .search-area button:hover {
+            color: #fff;
+        }
+
+        .player-wrapper {
+            background: #000;
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+            aspect-ratio: 16 / 9;
+            width: 100%;
+            margin-bottom: 18px;
+            border: 1px solid #2a2a2a;
+            box-shadow: inset 0 0 30px rgba(0,0,0,0.7);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .player-wrapper video {
+            width: 100%;
+            height: 100%;
+            display: block;
+            background: #000;
+        }
+
+        .player-wrapper iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: none;
+        }
+
+        .player-wrapper .fallback-msg {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #666;
+            font-size: 0.9rem;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        .player-controls-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 16px 20px;
+            background: linear-gradient(transparent, rgba(0,0,0,0.85));
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+        }
+
+        .player-wrapper:hover .player-controls-overlay,
+        .player-wrapper.fullscreen-mode .player-controls-overlay {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .player-controls-overlay button {
+            background: rgba(0,0,0,0.7);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #fff;
+            padding: 8px 18px;
+            border-radius: 25px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: 0.2s;
+            backdrop-filter: blur(4px);
+            font-weight: 500;
+            letter-spacing: 0.3px;
+        }
+
+        .player-controls-overlay button:hover {
+            background: rgba(242, 17, 20, 0.8);
+            border-color: #f21114;
+            transform: scale(1.05);
+        }
+
+        .player-controls-overlay .fullscreen-btn {
+            background: rgba(242, 17, 20, 0.6);
+            border-color: #f21114;
+        }
+
+        .player-controls-overlay .fullscreen-btn:hover {
+            background: rgba(242, 17, 20, 0.9);
+        }
+
+        .channel-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+            gap: 12px;
+            margin-top: 6px;
+        }
+
+        .channel-card {
+            background: #222;
+            border-radius: 18px;
+            padding: 12px 4px 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.2s ease;
+            border: 1px solid #2e2e2e;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            position: relative;
+        }
+
+        .channel-card:hover {
+            background: #2d2d2d;
+            transform: scale(1.02);
+            border-color: #f21114;
+            box-shadow: 0 0 16px rgba(242, 17, 20, 0.25);
+        }
+
+        .channel-card.active {
+            background: #2a1616;
+            border-color: #f21114;
+            box-shadow: 0 0 20px rgba(242, 17, 20, 0.3);
+        }
+
+        .channel-card .channel-logo {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: #1a1a1a;
+            border: 2px solid #3a3a3a;
+            transition: all 0.3s ease;
+        }
+
+        .channel-card.active .channel-logo {
+            border-color: #f21114;
+            box-shadow: 0 0 15px rgba(242, 17, 20, 0.3);
+        }
+
+        .channel-card .channel-name {
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: #ddd;
+            letter-spacing: 0.3px;
+            line-height: 1.2;
+            max-width: 90px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .channel-card .channel-label {
+            font-size: 0.55rem;
+            text-transform: uppercase;
+            background: #3a3a3a;
+            padding: 2px 8px;
+            border-radius: 30px;
+            color: #aaa;
+            font-weight: 600;
+            letter-spacing: 0.4px;
+        }
+
+        .channel-card.active .channel-label {
+            background: #f21114;
+            color: white;
+        }
+
+        .channel-card .m3u8-badge {
+            font-size: 0.45rem;
+            background: #1a3a5a;
+            color: #6af;
+            padding: 1px 6px;
+            border-radius: 10px;
+            margin-top: 2px;
+        }
+
+        .admin-panel {
+            display: none;
+            margin-top: 20px;
+            background: #151515;
+            border-radius: 20px;
+            padding: 18px 16px;
+            border: 1px solid #2e2e2e;
+        }
+
+        .admin-panel.open {
+            display: block;
+        }
+
+        .admin-panel h3 {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #f21114;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .admin-tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .admin-tab {
+            background: #222;
+            border: 1px solid #333;
+            color: #aaa;
+            padding: 6px 18px;
+            border-radius: 30px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .admin-tab:hover {
+            background: #2a2a2a;
+            color: #eee;
+        }
+
+        .admin-tab.active {
+            background: #2a1616;
+            border-color: #f21114;
+            color: #f21114;
+        }
+
+        .admin-tab-content {
+            display: none;
+        }
+
+        .admin-tab-content.active {
+            display: block;
+        }
+
+        .admin-form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 18px;
+            align-items: flex-end;
+        }
+
+        .admin-form .field {
+            flex: 1 1 140px;
+            min-width: 100px;
+        }
+
+        .admin-form .field label {
+            display: block;
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            color: #999;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        .admin-form .field input {
+            width: 100%;
+            background: #222;
+            border: 1px solid #3a3a3a;
+            border-radius: 12px;
+            padding: 10px 12px;
+            color: #eee;
+            font-size: 0.9rem;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        .admin-form .field input:focus {
+            border-color: #f21114;
+            background: #1e1e1e;
+        }
+
+        .admin-form .field input::placeholder {
+            color: #666;
+        }
+
+        .admin-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 6px;
+        }
+
+        .btn {
+            background: #2a2a2a;
+            border: 1px solid #444;
+            color: #ddd;
+            padding: 8px 18px;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn:hover {
+            background: #3a3a3a;
+            border-color: #777;
+        }
+
+        .btn-primary {
+            background: #f21114;
+            border-color: #f21114;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #d40f12;
+            border-color: #d40f12;
+        }
+
+        .btn-danger {
+            background: #6b1a1a;
+            border-color: #8a2222;
+            color: #ff8a8a;
+        }
+
+        .btn-danger:hover {
+            background: #8a2222;
+            border-color: #aa2a2a;
+        }
+
+        .admin-list {
+            margin-top: 6px;
+            max-height: 200px;
+            overflow-y: auto;
+            border-top: 1px solid #282828;
+            padding-top: 12px;
+        }
+
+        .admin-list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 8px;
+            border-radius: 10px;
+            background: #1e1e1e;
+            margin-bottom: 4px;
+            font-size: 0.85rem;
+        }
+
+        .admin-list-item .info {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .admin-list-item .info span {
+            color: #aaa;
+        }
+
+        .admin-list-item .info .name {
+            color: #eee;
+            font-weight: 500;
+        }
+
+        .admin-list-item .del-btn {
+            background: none;
+            border: none;
+            color: #b33;
+            font-size: 1.1rem;
+            cursor: pointer;
+            padding: 0 6px;
+            transition: 0.2s;
+        }
+
+        .admin-list-item .del-btn:hover {
+            color: #ff4444;
+            transform: scale(1.2);
+        }
+
+        .login-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.92);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(8px);
+        }
+
+        .login-overlay.open {
+            display: flex;
+        }
+
+        .login-box {
+            background: #1a1a1a;
+            border-radius: 28px;
+            padding: 40px 36px;
+            max-width: 380px;
+            width: 90%;
+            border: 1px solid #2e2e2e;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+        }
+
+        .login-box h2 {
+            color: #f21114;
+            font-size: 1.4rem;
+            margin-bottom: 6px;
+            text-align: center;
+        }
+
+        .login-box .sub {
+            color: #888;
+            font-size: 0.85rem;
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .login-box input {
+            width: 100%;
+            background: #222;
+            border: 1px solid #3a3a3a;
+            border-radius: 14px;
+            padding: 14px 16px;
+            color: #eee;
+            font-size: 1rem;
+            outline: none;
+            margin-bottom: 14px;
+            transition: 0.2s;
+        }
+
+        .login-box input:focus {
+            border-color: #f21114;
+            background: #1e1e1e;
+        }
+
+        .login-box .btn {
+            width: 100%;
+            padding: 14px;
+            font-size: 1rem;
+            text-align: center;
+        }
+
+        .login-box .error {
+            color: #f21114;
+            font-size: 0.8rem;
+            text-align: center;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .login-box .error.show {
+            display: block;
+        }
+
+        .hosting-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .hosting-card {
+            background: #1e1e1e;
+            border-radius: 14px;
+            padding: 14px 16px;
+            border: 1px solid #2a2a2a;
+        }
+
+        .hosting-card .label {
+            font-size: 0.6rem;
+            text-transform: uppercase;
+            color: #888;
+            letter-spacing: 0.5px;
+        }
+
+        .hosting-card .value {
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: #eee;
+            margin-top: 2px;
+            word-break: break-all;
+        }
+
+        .hosting-card .value.active {
+            color: #4caf50;
+        }
+
+        .hosting-card .value.copyable {
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .hosting-card .value.copyable:hover {
+            color: #f21114;
+        }
+
+        .hosting-card .value .copy-hint {
+            font-size: 0.6rem;
+            color: #666;
+            font-weight: 400;
+        }
+
+        .mysql-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+            margin-top: 8px;
+        }
+
+        .mysql-table th {
+            text-align: left;
+            padding: 8px 10px;
+            background: #1a1a1a;
+            color: #aaa;
+            font-weight: 500;
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            border-bottom: 1px solid #2a2a2a;
+        }
+
+        .mysql-table td {
+            padding: 8px 10px;
+            border-bottom: 1px solid #222;
+            color: #ccc;
+        }
+
+        .mysql-table td .highlight {
+            color: #f21114;
+            font-weight: 500;
+        }
+
+        .mysql-table td.copyable {
+            cursor: pointer;
+        }
+
+        .mysql-table td.copyable:hover {
+            color: #f21114;
+        }
+
+        .status-bar {
+            margin-top: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #777;
+            font-size: 0.7rem;
+            border-top: 1px solid #282828;
+            padding-top: 14px;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .status-bar .now-playing {
+            color: #ccc;
+            font-weight: 400;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-bar .now-playing strong {
+            color: #f0f0f0;
+            font-weight: 600;
+        }
+
+        .status-bar .hint {
+            background: #1e1e1e;
+            padding: 4px 14px;
+            border-radius: 40px;
+            border: 1px solid #2e2e2e;
+            color: #999;
+        }
+
+        .admin-list::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .admin-list::-webkit-scrollbar-track {
+            background: #1a1a1a;
+        }
+
+        .admin-list::-webkit-scrollbar-thumb {
+            background: #444;
+            border-radius: 10px;
+        }
+
+        .panel-indicator {
+            font-size: 0.6rem;
+            text-transform: uppercase;
+            color: #666;
+            letter-spacing: 0.5px;
+            padding: 2px 10px;
+            border-radius: 20px;
+            background: #1a1a1a;
+            border: 1px solid #2a2a2a;
+        }
+
+        .panel-indicator.user {
+            color: #4caf50;
+            border-color: #4caf50;
+        }
+
+        .panel-indicator.admin {
+            color: #f21114;
+            border-color: #f21114;
+        }
+
+        .exit-fullscreen-hint {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.7);
+            color: #fff;
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-size: 0.75rem;
+            z-index: 10000;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255,255,255,0.1);
+            display: none;
+            animation: fadeInUp 0.3s ease;
+            pointer-events: none;
+        }
+
+        .exit-fullscreen-hint.show {
+            display: block;
+        }
+
+        .toast-msg {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.85);
+            color: #fff;
+            padding: 10px 24px;
+            border-radius: 30px;
+            font-size: 0.85rem;
+            z-index: 999;
+            border: 1px solid #333;
+            backdrop-filter: blur(8px);
+            animation: fadeInUp 0.3s ease;
+            max-width: 90%;
+            text-align: center;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .hosting-grid {
+                grid-template-columns: 1fr;
+            }
+            .mysql-table {
+                font-size: 0.7rem;
+            }
+            .mysql-table th,
+            .mysql-table td {
+                padding: 6px 6px;
+            }
+            .watermark-container {
+                bottom: 12px;
+                right: 12px;
+                padding: 6px 14px 6px 10px;
+                gap: 8px;
+            }
+            .watermark-container img {
+                height: 80px; /* Slightly smaller on mobile */
+            }
+            .watermark-container .watermark-text {
+                font-size: 0.8rem;
+            }
+            .brand img {
+                height: 80px; /* Slightly smaller on mobile */
+            }
+            .brand h1 {
+                font-size: 1.4rem;
+            }
+            .channel-card .channel-logo {
+                width: 40px;
+                height: 40px;
+            }
+        }
+
+        @media (max-width: 500px) {
+            .tv-container {
+                padding: 12px 10px 16px;
+                border-radius: 20px;
+            }
+            .brand img {
+                height: 70px;
+            }
+            .brand h1 {
+                font-size: 1.2rem;
+            }
+            .watermark-container img {
+                height: 60px;
+            }
+            .channel-grid {
+                grid-template-columns: repeat(auto-fill, minmax(85px, 1fr));
+                gap: 8px;
+            }
+            .channel-card .channel-logo {
+                width: 35px;
+                height: 35px;
+            }
+            .channel-card .channel-name {
+                font-size: 0.6rem;
+            }
+            .header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .search-area {
+                flex: 1 1 auto;
+            }
+            .admin-form .field {
+                flex: 1 1 100%;
+            }
+            .login-box {
+                padding: 30px 20px;
+            }
+            .player-controls-overlay button {
+                padding: 6px 12px;
+                font-size: 0.65rem;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .channel-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            .brand img {
+                height: 60px;
+            }
+            .watermark-container img {
+                height: 50px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-overlay" id="loginOverlay">
+        <div class="login-box">
+            <h2>🔐 Admin Login</h2>
+            <p class="sub">Enter admin password to access control panel</p>
+            <input type="password" id="loginPassword" placeholder="Enter admin password..." autofocus>
+            <button class="btn btn-primary" id="loginBtn">Unlock Admin</button>
+            <div class="error" id="loginError">❌ Incorrect password. Try again.</div>
+        </div>
+    </div>
+
+    <div class="exit-fullscreen-hint" id="exitHint">Press ESC or F to exit fullscreen</div>
+
+    <div class="tv-container" id="tvContainer">
+        <div class="header">
+            <div class="brand">
+                <img src="https://i.postimg.cc/6pc5T7JQ/Chat-GPT-Image-Jun-18-2026-07-09-53-PM.png" alt="A-M Live TV Logo">
+                <h1>A-M Live TV</h1>
+                <span class="live-badge">● LIVE</span>
+            </div>
+            <div style="display:flex; gap: 8px; align-items:center; flex-wrap:wrap;">
+                <span class="panel-indicator user" id="panelIndicator">👤 User</span>
+                <button class="panel-toggle" id="panelToggle">⚙️ Admin</button>
+            </div>
+        </div>
+
+        <div class="search-area" style="margin-bottom: 14px;">
+            <input type="text" id="searchInput" placeholder="🔍 Search channels...">
+            <button id="clearSearchBtn">✕</button>
+        </div>
+
+        <div class="player-wrapper" id="playerWrapper">
+            <video id="videoPlayer" controls autoplay playsinline></video>
+            <iframe id="youtubeIframe" allowfullscreen></iframe>
+            <div class="fallback-msg" id="fallbackMsg">📺 Select a channel to start watching</div>
+            
+            <!-- Watermark -->
+            <div class="watermark-container" id="watermarkContainer">
+                <img src="https://i.postimg.cc/6pc5T7JQ/Chat-GPT-Image-Jun-18-2026-07-09-53-PM.png" alt="A-M-TV">
+                <span class="watermark-text">A-M-TV</span>
+            </div>
+
+            <div class="player-controls-overlay" id="playerControls">
+                <button class="fullscreen-btn" id="fullscreenBtn">⛶ Fullscreen</button>
+                <button id="hdBtn">🎬 HD</button>
+            </div>
+        </div>
+
+        <div id="userPanel">
+            <div class="channel-grid" id="channelGrid"></div>
+        </div>
+
+        <div class="admin-panel" id="adminPanel">
+            <h3>🛠️ Admin Panel</h3>
+
+            <div class="admin-tabs">
+                <button class="admin-tab active" data-tab="channels">📺 Channels</button>
+                <button class="admin-tab" data-tab="hosting">🖥️ Hosting</button>
+            </div>
+
+            <div class="admin-tab-content active" id="tab-channels">
+                <div class="admin-form">
+                    <div class="field">
+                        <label>Channel Name</label>
+                        <input type="text" id="adminName" placeholder="e.g. BBC News">
+                    </div>
+                    <div class="field">
+                        <label>Logo URL</label>
+                        <input type="text" id="adminLogo" placeholder="https://example.com/logo.png">
+                    </div>
+                    <div class="field">
+                        <label>Label</label>
+                        <input type="text" id="adminLabel" placeholder="News">
+                    </div>
+                    <div class="field" style="flex: 2 1 220px;">
+                        <label>M3U8 / Stream URL</label>
+                        <input type="text" id="adminUrl" placeholder="https://example.com/stream.m3u8 or YouTube embed">
+                    </div>
+                    <div class="admin-actions">
+                        <button class="btn btn-primary" id="addChannelBtn">➕ Add</button>
+                        <button class="btn" id="resetDefaultBtn">↺ Reset</button>
+                    </div>
+                </div>
+                <div class="admin-list" id="adminList"></div>
+                <div style="font-size:0.65rem; color:#666; margin-top:8px;">
+                    💡 Supports M3U8 links, YouTube embeds, and direct video URLs.
+                </div>
+            </div>
+
+            <div class="admin-tab-content" id="tab-hosting">
+                <div class="hosting-grid">
+                    <div class="hosting-card">
+                        <div class="label">Domain</div>
+                        <div class="value copyable" onclick="copyText('a-m-tv.iceiy.com')">a-m-tv.iceiy.com <span class="copy-hint">📋 copy</span></div>
+                    </div>
+                    <div class="hosting-card">
+                        <div class="label">Domain Status</div>
+                        <div class="value active">✅ ACTIVE</div>
+                    </div>
+                    <div class="hosting-card">
+                        <div class="label">Username</div>
+                        <div class="value copyable" onclick="copyText('icei_42204306')">icei_42204306 <span class="copy-hint">📋 copy</span></div>
+                    </div>
+                    <div class="hosting-card">
+                        <div class="label">Password</div>
+                        <div class="value copyable" onclick="copyText('hQABSNH58qXY')">hQABSNH58qXY <span class="copy-hint">📋 copy</span></div>
+                    </div>
+                    <div class="hosting-card">
+                        <div class="label">Website IP</div>
+                        <div class="value copyable" onclick="copyText('185.27.134.101')">185.27.134.101 <span class="copy-hint">📋 copy</span></div>
+                    </div>
+                    <div class="hosting-card">
+                        <div class="label">Created Date</div>
+                        <div class="value">2026-06-17</div>
+                    </div>
+                </div>
+
+                <h4 style="font-size:0.85rem; color:#aaa; margin: 12px 0 6px;">📊 MySQL Databases</h4>
+                <table class="mysql-table">
+                    <thead>
+                        <tr>
+                            <th>DB Name</th>
+                            <th>User</th>
+                            <th>Password</th>
+                            <th>Host</th>
+                            <th>phpMyAdmin</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><span class="highlight">icei_42204306_aminul</span></td>
+                            <td>icei_42204306</td>
+                            <td class="copyable" onclick="copyText('hQABSNH58qXY')">hQABSNH58qXY 📋</td>
+                            <td>sql208.iceiy.com</td>
+                            <td><a href="#" style="color:#f21114; text-decoration:none;">Admin</a></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div style="font-size:0.7rem; color:#666; margin-top:10px;">
+                    💡 Premium hosting allows individual MySQL users &amp; grants. Upgrade for more features.
+                </div>
+            </div>
+        </div>
+
+        <div class="status-bar">
+            <span class="now-playing">📺 <strong id="currentChannelName">BBC News</strong></span>
+            <span class="hint">⬆️ click any channel</span>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@0.14.17/dist/hls.min.js">
+    </script>
+    <script>
+        (function() {
+            // DEFAULT CHANNELS with logo URLs
+            const DEFAULT_CHANNELS = [{
+                id: 'bbc',
+                name: 'BBC News',
+                logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/BBC_News_2022.svg/1200px-BBC_News_2022.svg.png',
+                label: 'News',
+                url: 'https://www.youtube.com/embed/live_stream?channel=UC4R8DWoMoI7CAwX8_LjQHig'
+            }, {
+                id: 'cnn',
+                name: 'CNN',
+                logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b1/CNN_International_logo.svg/1200px-CNN_International_logo.svg.png',
+                label: 'Live',
+                url: 'https://www.youtube.com/embed/live_stream?channel=UCP7jMXSY2xbc3KCAE0MHQ-A'
+            }, {
+                id: 'sky',
+                name: 'Sky News',
+                logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Sky_News_logo_2021.svg/1200px-Sky_News_logo_2021.svg.png',
+                label: 'UK',
+                url: 'https://www.youtube.com/embed/live_stream?channel=UCoMdktPbSTixAyNGwb-UYkQ'
+            }, {
+                id: 'aljazeera',
+                name: 'Al Jazeera',
+                logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/Al_Jazeera_English_logo.svg/1200px-Al_Jazeera_English_logo.svg.png',
+                label: 'World',
+                url: 'https://www.youtube.com/embed/live_stream?channel=UCNye-wNBqNLUZ8fA6dJ1Akw'
+            }, {
+                id: 'ndtv',
+                name: 'NDTV 24x7',
+                logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/NDTV_logo.svg/1200px-NDTV_logo.svg.png',
+                label: 'India',
+                url: 'https://www.youtube.com/embed/live_stream?channel=UCe02pa9wIKv02UECXkwCBuQ'
+            }, {
+                id: 'cbs',
+                name: 'CBS News',
+                logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0b/CBS_News_logo.svg/1200px-CBS_News_logo.svg.png',
+                label: 'US',
+                url: 'https://www.youtube.com/embed/live_stream?channel=UC8p1vwvWtl6T73JiExfWs1g'
+            }, {
+                id: 'abc',
+                name: 'ABC News',
+                logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/ABC_News_Logo.svg/1200px-ABC_News_Logo.svg.png',
+                label: 'AU',
+                url: 'https://www.youtube.com/embed/live_stream?channel=UCVgO39Bk5sMo66-6o6SpN6Q'
+            }, {
+                id: 'euronews',
+                name: 'Euronews',
+                logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/Euronews_logo.svg/1200px-Euronews_logo.svg.png',
+                label: 'Europe',
+                url: 'https://www.youtube.com/embed/live_stream?channel=UUoUcW8x8jBvU5MpP5Jh-uYw'
+            }, {
+                id: 'france24',
+                name: 'France 24',
+                logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/France_24_logo.svg/1200px-France_24_logo.svg.png',
+                label: 'FR',
+                url: 'https://www.youtube.com/embed/live_stream?channel=UCMH3kA2GpUpk3P0qHqUq5xA'
+            }, {
+                id: 'dw',
+                name: 'DW News',
+                logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Deutsche_Welle_logo.svg/1200px-Deutsche_Welle_logo.svg.png',
+                label: 'DE',
+                url: 'https://www.youtube.com/embed/live_stream?channel=UC2VX2gKJvHwJi1VQZQk_6hA'
+            }, {
+                id: 'trt',
+                name: 'TRT World',
+                logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/TRT_World_logo.svg/1200px-TRT_World_logo.svg.png',
+                label: 'Turkey',
+                url: 'https://www.youtube.com/embed/live_stream?channel=UCiE3VfHgMRjtl3X_40GG7FA'
+            }, {
+                id: 'tv5',
+                name: 'TV5 Monde',
+                logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/TV5Monde_logo.svg/1200px-TV5Monde_logo.svg.png',
+                label: 'Français',
+                url: 'https://www.youtube.com/embed/live_stream?channel=UCVhP7Xg7fv0cOfA3Yg7H8hA'
+            }];
+
+            // STATE
+            let channels = [];
+            let activeChannelId = 'bbc';
+            let filteredChannels = [];
+            let isAdminOpen = false;
+            let isAdminUnlocked = false;
+            let hlsInstance = null;
+            let currentUrl = '';
+            let isYouTubeMode = false;
+            let isFullscreen = false;
+            let controlsTimeout = null;
+
+            // ADMIN PASSWORD
+            const ADMIN_PASSWORD = 'admin123';
+
+            // DOM refs
+            const grid = document.getElementById('channelGrid');
+            const video = document.getElementById('videoPlayer');
+            const youtubeIframe = document.getElementById('youtubeIframe');
+            const fallbackMsg = document.getElementById('fallbackMsg');
+            const currentNameSpan = document.getElementById('currentChannelName');
+            const searchInput = document.getElementById('searchInput');
+            const clearBtn = document.getElementById('clearSearchBtn');
+            const panelToggle = document.getElementById('panelToggle');
+            const panelIndicator = document.getElementById('panelIndicator');
+            const adminPanel = document.getElementById('adminPanel');
+            const userPanel = document.getElementById('userPanel');
+            const adminList = document.getElementById('adminList');
+            const addBtn = document.getElementById('addChannelBtn');
+            const resetBtn = document.getElementById('resetDefaultBtn');
+            const adminName = document.getElementById('adminName');
+            const adminLogo = document.getElementById('adminLogo');
+            const adminLabel = document.getElementById('adminLabel');
+            const adminUrl = document.getElementById('adminUrl');
+            const loginOverlay = document.getElementById('loginOverlay');
+            const loginPassword = document.getElementById('loginPassword');
+            const loginBtn = document.getElementById('loginBtn');
+            const loginError = document.getElementById('loginError');
+            const fullscreenBtn = document.getElementById('fullscreenBtn');
+            const hdBtn = document.getElementById('hdBtn');
+            const playerWrapper = document.getElementById('playerWrapper');
+            const tvContainer = document.getElementById('tvContainer');
+            const exitHint = document.getElementById('exitHint');
+            const playerControls = document.getElementById('playerControls');
+
+            // HELPERS
+            function generateId() {
+                return 'ch_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+            }
+
+            function isYouTubeUrl(url) {
+                if (!url) return false;
+                return url.includes('youtube.com/embed') || url.includes('youtu.be') || url.includes('youtube.com/watch');
+            }
+
+            function isM3U8Url(url) {
+                if (!url) return false;
+                return url.includes('.m3u8') || url.includes('m3u8');
+            }
+
+            function fixUrl(url) {
+                if (!url) return '';
+                let u = url.trim();
+                if (u.includes('youtube.com/watch')) {
+                    try {
+                        const params = new URLSearchParams(u.split('?')[1]);
+                        const v = params.get('v');
+                        if (v) {
+                            u = `https://www.youtube.com/embed/${v}`;
+                        }
+                    } catch (e) {}
+                }
+                if (u.includes('youtu.be/')) {
+                    const id = u.split('youtu.be/')[1]?.split('?')[0] || '';
+                    if (id) {
+                        u = `https://www.youtube.com/embed/${id}`;
+                    }
+                }
+                return u;
+            }
+
+            // STORAGE
+            function loadChannels() {
+                try {
+                    const stored = localStorage.getItem('nk_channels');
+                    if (stored) {
+                        const parsed = JSON.parse(stored);
+                        if (Array.isArray(parsed) && parsed.length > 0) {
+                            channels = parsed;
+                            return;
+                        }
+                    }
+                } catch (e) {}
+                channels = JSON.parse(JSON.stringify(DEFAULT_CHANNELS));
+                saveChannels();
+            }
+
+            function saveChannels() {
+                try {
+                    localStorage.setItem('nk_channels', JSON.stringify(channels));
+                } catch (e) {}
+            }
+
+            // VIDEO PLAYER
+            function playStream(url, name) {
+                if (!url) {
+                    video.pause();
+                    video.removeAttribute('src');
+                    video.style.display = 'none';
+                    youtubeIframe.style.display = 'none';
+                    fallbackMsg.style.display = 'block';
+                    fallbackMsg.textContent = '📺 No stream available';
+                    return;
+                }
+
+                currentUrl = url;
+
+                if (hlsInstance) {
+                    hlsInstance.destroy();
+                    hlsInstance = null;
+                }
+
+                fallbackMsg.style.display = 'block';
+                fallbackMsg.textContent = '⏳ Loading...';
+
+                if (isYouTubeUrl(url)) {
+                    isYouTubeMode = true;
+                    video.style.display = 'none';
+                    video.pause();
+                    youtubeIframe.style.display = 'block';
+                    youtubeIframe.src = url;
+                    fallbackMsg.style.display = 'none';
+                    currentNameSpan.textContent = name || 'Unknown';
+                    return;
+                }
+
+                isYouTubeMode = false;
+                youtubeIframe.style.display = 'none';
+                youtubeIframe.src = '';
+                video.style.display = 'block';
+
+                try {
+                    if (Hls.isSupported() && isM3U8Url(url)) {
+                        hlsInstance = new Hls({
+                            enableWorker: true,
+                            lowLatencyMode: true,
+                        });
+                        hlsInstance.loadSource(url);
+                        hlsInstance.attachMedia(video);
+                        hlsInstance.on(Hls.Events.MANIFEST_PARSED, function() {
+                            video.play().catch(e => console.log('Autoplay blocked:', e));
+                            fallbackMsg.style.display = 'none';
+                        });
+                        hlsInstance.on(Hls.Events.ERROR, function(event, data) {
+                            if (data.fatal) {
+                                fallbackMsg.textContent = '❌ Stream error. Try another channel.';
+                                fallbackMsg.style.display = 'block';
+                            }
+                        });
+                    } else if (video.canPlayType('application/vnd.apple.mpegurl') || url.includes('.m3u8')) {
+                        video.src = url;
+                        video.play().catch(e => console.log('Autoplay blocked:', e));
+                        fallbackMsg.style.display = 'none';
+                    } else {
+                        video.src = url;
+                        video.play().catch(e => console.log('Autoplay blocked:', e));
+                        fallbackMsg.style.display = 'none';
+                    }
+                } catch (e) {
+                    fallbackMsg.textContent = '❌ Playback error: ' + e.message;
+                    fallbackMsg.style.display = 'block';
+                }
+
+                currentNameSpan.textContent = name || 'Unknown';
+            }
+
+            // FULLSCREEN
+            function toggleFullscreen() {
+                try {
+                    if (!isFullscreen) {
+                        tvContainer.classList.add('fullscreen-mode');
+                        isFullscreen = true;
+                        exitHint.classList.add('show');
+                        fullscreenBtn.textContent = '⛶ Exit Fullscreen';
+                        fullscreenBtn.style.background = 'rgba(242, 17, 20, 0.8)';
+                        
+                        setTimeout(() => {
+                            if (isFullscreen) {
+                                playerControls.style.opacity = '0';
+                            }
+                        }, 3000);
+                        
+                        setTimeout(() => {
+                            exitHint.classList.remove('show');
+                        }, 4000);
+                    } else {
+                        tvContainer.classList.remove('fullscreen-mode');
+                        isFullscreen = false;
+                        exitHint.classList.remove('show');
+                        fullscreenBtn.textContent = '⛶ Fullscreen';
+                        fullscreenBtn.style.background = 'rgba(242, 17, 20, 0.6)';
+                        playerControls.style.opacity = '1';
+                    }
+                } catch (e) {
+                    showToast('ℹ️ Fullscreen not available');
+                }
+            }
+
+            // HD QUALITY
+            function toggleHD() {
+                if (isYouTubeMode) {
+                    const iframe = youtubeIframe;
+                    let src = iframe.src;
+                    if (src) {
+                        if (src.includes('?')) {
+                            src = src.replace('?', '?quality=hd1080&');
+                        } else {
+                            src += '?quality=hd1080';
+                        }
+                        iframe.src = src;
+                        showToast('🎬 HD quality enabled for YouTube');
+                    }
+                    return;
+                }
+
+                if (hlsInstance) {
+                    const levels = hlsInstance.levels;
+                    if (levels && levels.length > 0) {
+                        const highest = levels.length - 1;
+                        hlsInstance.currentLevel = highest;
+                        showToast('📺 HD quality selected');
+                    } else {
+                        showToast('ℹ️ HD quality not available for this stream');
+                    }
+                } else {
+                    showToast('ℹ️ Use the video player settings for quality');
+                }
+            }
+
+            // TOAST
+            function showToast(msg) {
+                const existing = document.querySelector('.toast-msg');
+                if (existing) existing.remove();
+                const toast = document.createElement('div');
+                toast.className = 'toast-msg';
+                toast.textContent = msg;
+                document.body.appendChild(toast);
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transition = 'opacity 0.3s';
+                    setTimeout(() => toast.remove(), 400);
+                }, 2500);
+            }
+
+            // RENDER
+            function renderChannels(list) {
+                grid.innerHTML = '';
+                list.forEach(ch => {
+                    const card = document.createElement('div');
+                    card.className = `channel-card ${ch.id === activeChannelId ? 'active' : ''}`;
+                    card.dataset.id = ch.id;
+                    card.dataset.url = ch.url;
+                    card.dataset.name = ch.name;
+
+                    const isM3U8 = isM3U8Url(ch.url);
+                    const isYT = isYouTubeUrl(ch.url);
+                    const logoUrl = ch.logo || 'https://via.placeholder.com/50/222222/FFFFFF?text=TV';
+
+                    card.innerHTML = `
+                                <img class="channel-logo" src="${logoUrl}" alt="${ch.name}" onerror="this.src='https://via.placeholder.com/50/222222/FFFFFF?text=TV'">
+                                <div class="channel-name">${ch.name}</div>
+                                <span class="channel-label">${ch.label || 'TV'}</span>
+                                ${isM3U8 ? '<div class="m3u8-badge">M3U8</div>' : ''}
+                                ${isYT ? '<div class="m3u8-badge" style="background:#1a3a2a;color:#6f6;">YouTube</div>' : ''}
+                            `;
+
+                    card.addEventListener('click', function() {
+                        const id = this.dataset.id;
+                        const url = this.dataset.url;
+                        const name = this.dataset.name;
+                        if (url && url.trim() !== '') {
+                            activeChannelId = id;
+                            playStream(url, name);
+                            document.querySelectorAll('.channel-card').forEach(c => c.classList.remove(
+                            'active'));
+                            this.classList.add('active');
+                            searchInput.value = '';
+                            filterChannels('');
+                        } else {
+                            alert('Stream URL not available for this channel.');
+                        }
+                    });
+
+                    grid.appendChild(card);
+                });
+            }
+
+            function filterChannels(query) {
+                const q = query.toLowerCase().trim();
+                if (q === '') {
+                    filteredChannels = [...channels];
+                } else {
+                    filteredChannels = channels.filter(ch =>
+                        ch.name.toLowerCase().includes(q) ||
+                        (ch.label && ch.label.toLowerCase().includes(q)) ||
+                        ch.id.toLowerCase().includes(q)
+                    );
+                }
+                renderChannels(filteredChannels);
+                setTimeout(() => {
+                    const activeEl = document.querySelector(`.channel-card[data-id="${activeChannelId}"]`);
+                    if (activeEl) activeEl.classList.add('active');
+                }, 0);
+            }
+
+            function renderAdminList() {
+                adminList.innerHTML = '';
+                channels.forEach(ch => {
+                    const item = document.createElement('div');
+                    item.className = 'admin-list-item';
+                    const isM3U8 = isM3U8Url(ch.url);
+                    const isYT = isYouTubeUrl(ch.url);
+                    let typeLabel = 'Direct';
+                    if (isM3U8) typeLabel = 'M3U8';
+                    if (isYT) typeLabel = 'YouTube';
+                    const logoPreview = ch.logo ? `<img src="${ch.logo}" style="width:24px;height:24px;border-radius:50%;object-fit:cover;background:#1a1a1a;border:1px solid #333;">` : '📺';
+                    item.innerHTML = `
+                                <div class="info">
+                                    ${logoPreview}
+                                    <span class="name">${ch.name}</span>
+                                    <span>${ch.label || ''}</span>
+                                    <span style="color:#666; font-size:0.6rem; background:#1a1a1a; padding:0 8px; border-radius:10px;">${typeLabel}</span>
+                                    <span style="color:#666; font-size:0.65rem; max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${ch.url || ''}</span>
+                                </div>
+                                <button class="del-btn" data-id="${ch.id}">✕</button>
+                            `;
+                    const delBtn = item.querySelector('.del-btn');
+                    delBtn.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        const id = this.dataset.id;
+                        const channel = channels.find(c => c.id === id);
+                        if (confirm(`Delete "${channel?.name || id}"?`)) {
+                            channels = channels.filter(c => c.id !== id);
+                            if (activeChannelId === id) {
+                                if (channels.length > 0) {
+                                    activeChannelId = channels[0].id;
+                                    playStream(channels[0].url, channels[0].name);
+                                } else {
+                                    activeChannelId = '';
+                                    video.pause();
+                                    video.removeAttribute('src');
+                                    video.style.display = 'none';
+                                    youtubeIframe.style.display = 'none';
+                                    fallbackMsg.style.display = 'block';
+                                    fallbackMsg.textContent = '📺 No channels available';
+                                    currentNameSpan.textContent = 'No channel';
+                                }
+                            }
+                            saveChannels();
+                            filterChannels(searchInput.value);
+                            renderAdminList();
+                        }
+                    });
+                    adminList.appendChild(item);
+                });
+            }
+
+            // ADMIN ACTIONS
+            function addChannel() {
+                const name = adminName.value.trim();
+                const logo = adminLogo.value.trim();
+                const label = adminLabel.value.trim() || 'TV';
+                let url = adminUrl.value.trim();
+                if (!name) { alert('Please enter a channel name.'); return; }
+                if (!url) { alert('Please enter a valid stream URL (M3U8, YouTube, or direct video).'); return; }
+                url = fixUrl(url);
+                if (!url) { alert('Invalid URL format.'); return; }
+
+                const newCh = {
+                    id: generateId(),
+                    name: name,
+                    logo: logo,
+                    label: label,
+                    url: url
+                };
+                channels.push(newCh);
+                saveChannels();
+                filterChannels(searchInput.value);
+                renderAdminList();
+                adminName.value = '';
+                adminLogo.value = '';
+                adminLabel.value = '';
+                adminUrl.value = '';
+                showToast('✅ Channel added successfully!');
+            }
+
+            function resetToDefault() {
+                if (confirm('Reset all channels to default? Your custom channels will be lost.')) {
+                    channels = JSON.parse(JSON.stringify(DEFAULT_CHANNELS));
+                    activeChannelId = channels[0]?.id || '';
+                    if (activeChannelId) {
+                        playStream(channels[0].url, channels[0].name);
+                    }
+                    saveChannels();
+                    filterChannels(searchInput.value);
+                    renderAdminList();
+                    showToast('↺ Reset to default channels');
+                }
+            }
+
+            window.copyText = function(text) {
+                navigator.clipboard.writeText(text).then(() => {
+                    const el = document.querySelector('.copyable[onclick*="' + text + '"]');
+                    if (el) {
+                        const original = el.innerHTML;
+                        el.innerHTML = text + ' ✅';
+                        setTimeout(() => { el.innerHTML = original; }, 1500);
+                    }
+                }).catch(() => {
+                    try {
+                        const input = document.createElement('input');
+                        input.value = text;
+                        document.body.appendChild(input);
+                        input.select();
+                        document.execCommand('copy');
+                        document.body.removeChild(input);
+                        alert('Copied: ' + text);
+                    } catch (e) {
+                        alert('Copy: ' + text);
+                    }
+                });
+            };
+
+            // TAB SWITCHING
+            function initTabs() {
+                const tabs = document.querySelectorAll('.admin-tab');
+                tabs.forEach(tab => {
+                    tab.addEventListener('click', function() {
+                        tabs.forEach(t => t.classList.remove('active'));
+                        this.classList.add('active');
+                        const target = this.dataset.tab;
+                        document.querySelectorAll('.admin-tab-content').forEach(c => c.classList.remove(
+                        'active'));
+                        const content = document.getElementById('tab-' + target);
+                        if (content) content.classList.add('active');
+                    });
+                });
+            }
+
+            // ADMIN LOGIN
+            function checkAdminAccess() {
+                try {
+                    const stored = localStorage.getItem('nk_admin_unlocked');
+                    if (stored === 'true') {
+                        isAdminUnlocked = true;
+                        loginOverlay.classList.remove('open');
+                        return true;
+                    }
+                } catch (e) {}
+                return false;
+            }
+
+            function attemptLogin() {
+                const password = loginPassword.value.trim();
+                if (password === ADMIN_PASSWORD) {
+                    isAdminUnlocked = true;
+                    try {
+                        localStorage.setItem('nk_admin_unlocked', 'true');
+                    } catch (e) {}
+                    loginOverlay.classList.remove('open');
+                    loginError.classList.remove('show');
+                    loginPassword.value = '';
+                    showToast('🔓 Admin unlocked!');
+                    if (isAdminOpen) {
+                        adminPanel.classList.add('open');
+                        userPanel.style.display = 'none';
+                        panelToggle.textContent = '✕ Close Admin';
+                        panelToggle.classList.add('active');
+                        panelIndicator.textContent = '🔧 Admin';
+                        panelIndicator.className = 'panel-indicator admin';
+                    }
+                } else {
+                    loginError.classList.add('show');
+                    loginPassword.value = '';
+                    loginPassword.focus();
+                }
+            }
+
+            // PANEL TOGGLE
+            function togglePanel() {
+                if (isAdminUnlocked) {
+                    isAdminOpen = !isAdminOpen;
+                    if (isAdminOpen) {
+                        adminPanel.classList.add('open');
+                        userPanel.style.display = 'none';
+                        panelToggle.textContent = '✕ Close Admin';
+                        panelToggle.classList.add('active');
+                        panelIndicator.textContent = '🔧 Admin';
+                        panelIndicator.className = 'panel-indicator admin';
+                    } else {
+                        adminPanel.classList.remove('open');
+                        userPanel.style.display = 'block';
+                        panelToggle.textContent = '⚙️ Admin';
+                        panelToggle.classList.remove('active');
+                        panelIndicator.textContent = '👤 User';
+                        panelIndicator.className = 'panel-indicator user';
+                    }
+                    return;
+                }
+
+                loginOverlay.classList.add('open');
+                loginPassword.value = '';
+                loginPassword.focus();
+                loginError.classList.remove('show');
+                isAdminOpen = true;
+            }
+
+            // Mouse move handler for fullscreen controls
+            function handleMouseMove(e) {
+                if (isFullscreen) {
+                    playerControls.style.opacity = '1';
+                    if (controlsTimeout) {
+                        clearTimeout(controlsTimeout);
+                    }
+                    controlsTimeout = setTimeout(() => {
+                        if (isFullscreen) {
+                            playerControls.style.opacity = '0';
+                        }
+                    }, 3000);
+                }
+            }
+
+            // INIT
+            function init() {
+                loadChannels();
+                checkAdminAccess();
+
+                if (!channels.find(c => c.id === activeChannelId)) {
+                    activeChannelId = channels[0]?.id || '';
+                }
+                if (activeChannelId) {
+                    const active = channels.find(c => c.id === activeChannelId);
+                    if (active) {
+                        playStream(active.url, active.name);
+                    }
+                } else {
+                    fallbackMsg.textContent = '📺 No channels available';
+                }
+                filterChannels('');
+                renderAdminList();
+                initTabs();
+
+                // Event listeners
+                panelToggle.addEventListener('click', togglePanel);
+
+                loginBtn.addEventListener('click', attemptLogin);
+                loginPassword.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') attemptLogin();
+                });
+
+                addBtn.addEventListener('click', addChannel);
+                resetBtn.addEventListener('click', resetToDefault);
+
+                searchInput.addEventListener('input', function(e) {
+                    filterChannels(this.value);
+                });
+
+                clearBtn.addEventListener('click', function() {
+                    searchInput.value = '';
+                    filterChannels('');
+                    searchInput.focus();
+                });
+
+                searchInput.addEventListener('keydown', function(e) {
+                    if (e.key === 'Escape') {
+                        this.value = '';
+                        filterChannels('');
+                        this.blur();
+                    }
+                });
+
+                adminUrl.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') addChannel();
+                });
+                adminName.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') addChannel();
+                });
+
+                fullscreenBtn.addEventListener('click', toggleFullscreen);
+                hdBtn.addEventListener('click', toggleHD);
+
+                playerWrapper.addEventListener('dblclick', toggleFullscreen);
+
+                document.addEventListener('keydown', function(e) {
+                    if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                        e.preventDefault();
+                        toggleFullscreen();
+                    }
+                    if (e.key === 'Escape' && isFullscreen) {
+                        toggleFullscreen();
+                    }
+                });
+
+                video.addEventListener('error', function(e) {
+                    fallbackMsg.textContent = '❌ Playback error. Try another channel.';
+                    fallbackMsg.style.display = 'block';
+                });
+
+                document.addEventListener('mousemove', handleMouseMove);
+            }
+
+            // Start the app
+            init();
+        })();
+    </script>
+</body>
+</html>
